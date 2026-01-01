@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camera Debugger</title>
+    <style>
+        body {
+            background: #111;
+            color: #0f0;
+            font-family: monospace;
+            padding: 20px;
+        }
+
+        video {
+            width: 100%;
+            max-width: 600px;
+            border: 2px solid #fff;
+            margin-top: 10px;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Camera Debugger</h1>
+    <p>This is a minimal test to check if your browser allows camera access.</p>
+    <button onclick="startCamera()">1. Click Here to Start Camera</button>
+    <hr>
+    <h3>Logs:</h3>
+    <div id="logs"></div>
+    <video id="debug-video" autoplay playsinline muted></video>
+
+    <script>
+        function log(msg) {
+            const div = document.getElementById('logs');
+            div.innerHTML += `[${new Date().toLocaleTimeString()}] ${msg}<br>`;
+            console.log(msg);
+        }
+
+        async function startCamera() {
+            log("Attempting to access MediaDevices...");
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                log("ERROR: navigator.mediaDevices.getUserMedia is MISSING.");
+                log("Reason: You are likely not in a Secure Context (HTTPS or localhost).");
+                return;
+            }
+
+            try {
+                log("Requesting getUserMedia({ video: true })...");
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment' }
+                });
+
+                log("Stream acquired! Tracks: " + stream.getVideoTracks().length);
+                const video = document.getElementById('debug-video');
+                video.srcObject = stream;
+
+                video.onloadedmetadata = () => {
+                    log("Metadata loaded. Video dimensions: " + video.videoWidth + "x" + video.videoHeight);
+                    video.play();
+                };
+            } catch (err) {
+                log("CRITICAL ERROR: " + err.name + ": " + err.message);
+                if (err.name === 'NotAllowedError') {
+                    log("You denied permission. Please check browser settings.");
+                } else if (err.name === 'NotFoundError') {
+                    log("No camera device found.");
+                }
+            }
+        }
+    </script>
+</body>
+
+</html>
